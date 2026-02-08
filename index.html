@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记账助手 - 每日收支记录</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部导航 -->
+        <header class="header">
+            <h1>💰 记账助手</h1>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-tab="record">记一笔</button>
+                <button class="nav-tab" data-tab="list">记录列表</button>
+                <button class="nav-tab" data-tab="analysis">统计分析</button>
+                <button class="nav-tab" data-tab="settings">设置</button>
+            </nav>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 记录页面 -->
+            <section id="record-section" class="tab-content active">
+                <div class="record-form">
+                    <div class="form-group">
+                        <label>收支类型</label>
+                        <div class="type-selector">
+                            <button type="button" class="type-btn expense active" data-type="expense">
+                                <span class="type-icon">📤</span>
+                                支出
+                            </button>
+                            <button type="button" class="type-btn income" data-type="income">
+                                <span class="type-icon">📥</span>
+                                收入
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>金额</label>
+                        <input type="number" id="amount" class="form-input" placeholder="请输入金额" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label>分类</label>
+                        <select id="category" class="form-input" required>
+                            <option value="">请选择分类</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>日期</label>
+                        <input type="date" id="date" class="form-input" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>备注</label>
+                        <textarea id="note" class="form-input textarea" placeholder="请输入备注（可选）" rows="3"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" id="save-btn" class="btn btn-primary">
+                            <span class="btn-icon">💾</span>
+                            保存记录
+                        </button>
+                        <button type="button" id="sync-btn" class="btn btn-secondary">
+                            <span class="btn-icon">☁️</span>
+                            同步到飞书
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 快速统计 -->
+                <div class="quick-stats">
+                    <div class="stat-card income">
+                        <div class="stat-label">本月收入</div>
+                        <div class="stat-value" id="month-income">¥0.00</div>
+                    </div>
+                    <div class="stat-card expense">
+                        <div class="stat-label">本月支出</div>
+                        <div class="stat-value" id="month-expense">¥0.00</div>
+                    </div>
+                    <div class="stat-card balance">
+                        <div class="stat-label">本月结余</div>
+                        <div class="stat-value" id="month-balance">¥0.00</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 列表页面 -->
+            <section id="list-section" class="tab-content">
+                <div class="list-header">
+                    <h2>📋 记录列表</h2>
+                    <div class="list-filters">
+                        <select id="filter-type" class="filter-select">
+                            <option value="all">全部</option>
+                            <option value="income">收入</option>
+                            <option value="expense">支出</option>
+                        </select>
+                        <input type="month" id="filter-month" class="filter-input">
+                        <button id="clear-all-btn" class="btn btn-danger">清空全部</button>
+                    </div>
+                </div>
+                <div id="records-list" class="records-list"></div>
+            </section>
+
+            <!-- 统计分析页面 -->
+            <section id="analysis-section" class="tab-content">
+                <div class="analysis-container">
+                    <div class="analysis-header">
+                        <h2>📊 统计分析</h2>
+                        <div class="analysis-filters">
+                            <select id="analysis-period" class="filter-select">
+                                <option value="week">本周</option>
+                                <option value="month">本月</option>
+                                <option value="all">全部</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="analysis-cards">
+                        <div class="analysis-card">
+                            <div class="analysis-label">总收入</div>
+                            <div class="analysis-value income" id="total-income">¥0.00</div>
+                        </div>
+                        <div class="analysis-card">
+                            <div class="analysis-label">总支出</div>
+                            <div class="analysis-value expense" id="total-expense">¥0.00</div>
+                        </div>
+                        <div class="analysis-card">
+                            <div class="analysis-label">结余</div>
+                            <div class="analysis-value balance" id="total-balance">¥0.00</div>
+                        </div>
+                        <div class="analysis-card">
+                            <div class="analysis-label">记录数</div>
+                            <div class="analysis-value" id="total-count">0</div>
+                        </div>
+                    </div>
+
+                    <div class="charts-container">
+                        <div class="chart-wrapper">
+                            <h3>收支趋势</h3>
+                            <canvas id="trend-chart"></canvas>
+                        </div>
+                        <div class="chart-wrapper">
+                            <h3>分类统计</h3>
+                            <canvas id="category-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 设置页面 -->
+            <section id="settings-section" class="tab-content">
+                <div class="settings-container">
+                    <h2>⚙️ 设置</h2>
+
+                    <div class="settings-group">
+                        <h3>🔗 飞书配置</h3>
+                        <div class="settings-info">
+                            <p>配置飞书应用信息以同步数据到飞书多维表</p>
+                        </div>
+                        <div class="form-group">
+                            <label>App ID</label>
+                            <input type="text" id="app-id" class="form-input" placeholder="cli_xxxxxxxxxx">
+                        </div>
+                        <div class="form-group">
+                            <label>App Secret</label>
+                            <input type="password" id="app-secret" class="form-input" placeholder="xxxxxxxxxxxxxxxxxxxxxxxx">
+                        </div>
+                        <div class="form-group">
+                            <label>多维表 URL</label>
+                            <input type="text" id="bitable-url" class="form-input" placeholder="https://xxx.feishu.cn/base/xxxxx?table=xxxxx">
+                        </div>
+                        <div class="settings-actions">
+                            <button id="test-connection-btn" class="btn btn-secondary">测试连接</button>
+                            <button id="view-fields-btn" class="btn btn-info">查看字段</button>
+                            <button id="save-settings-btn" class="btn btn-primary">保存设置</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <h3>📝 字段映射</h3>
+                        <div class="settings-info">
+                            <p>请确保飞书多维表包含以下字段（单选）</p>
+                            <ul>
+                                <li>类型：单选选项包含"收入"和"支出"</li>
+                                <li>分类：单选选项，如"餐饮"、"交通"等</li>
+                                <li>金额：数字类型</li>
+                                <li>日期：日期类型</li>
+                                <li>备注：文本类型（可选）</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <h3>📤 数据管理</h3>
+                        <div class="settings-actions">
+                            <button id="export-btn" class="btn btn-secondary">导出数据</button>
+                            <button id="import-btn" class="btn btn-secondary">导入数据</button>
+                            <input type="file" id="import-file" accept=".json" style="display: none;">
+                        </div>
+                    </div>
+
+                    <div id="fields-display" class="fields-display" style="display: none;">
+                        <h3>📋 当前表字段</h3>
+                        <div id="fields-list"></div>
+                    </div>
+
+                    <div id="connection-status" class="connection-status"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast 通知 -->
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
